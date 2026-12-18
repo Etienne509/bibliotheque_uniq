@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block title %}{{ livre.titre }} — bibliothèque uniQ{% endblock %}
+{% block content %}
+  <div class="mb-3">
+    <a href="{% url 'catalogue:liste_livres' %}" class="btn btn-outline-dark btn-sm">← Retour au catalogue</a>
+  </div>
+  <div class="card card-livre shadow-sm">
+    <div class="card-body p-4">
+      <h1 class="h3 fw-bold">{{ livre.titre }}</h1>
+      <p class="text-muted">Auteur : {{ livre.auteur.nom }} — ISBN : {{ livre.isbn }} — Année : {{ livre.annee_publication }}</p>
+      <p>
+        {% for cat in livre.categories.all %}
+          <span class="badge badge-cat">{{ cat.nom }}</span>
+        {% endfor %}
+      </p>
+      <p>Exemplaires disponibles :
+        <strong class="{% if livre.exemplaires_disponibles > 0 %}text-success{% else %}text-danger{% endif %}">
+          {{ livre.exemplaires_disponibles }} / {{ livre.exemplaires_total }}
+        </strong>
+      </p>
+
+      {% if user.is_authenticated %}
+        {% if emprunt_actif %}
+          <div class="alert alert-info">Vous avez déjà un emprunt en cours pour cet ouvrage (retour prévu le {{ emprunt_actif.date_retour_prevue }}).</div>
+        {% elif livre.exemplaires_disponibles > 0 %}
+          <form method="post" action="{% url 'catalogue:emprunter' livre.pk %}" class="row g-2 align-items-end my-3">
+            {% csrf_token %}
+            <div class="col-auto">{{ form.as_p }}</div>
+            <div class="col-auto"><button class="btn btn-uniq" type="submit">Emprunter</button></div>
+          </form>
+        {% else %}
+          <div class="alert alert-warning">Aucun exemplaire disponible actuellement.</div>
+        {% endif %}
+      {% else %}
+        <a class="btn btn-uniq" href="{% url 'login' %}">Connectez-vous pour emprunter</a>
+      {% endif %}
+
+      {% if est_biblio %}
+        <hr>
+        <div class="d-flex gap-2">
+          <a class="btn btn-dark btn-sm" href="{% url 'catalogue:livre_modifier' livre.pk %}">Modifier</a>
+          <form method="post" action="{% url 'catalogue:livre_supprimer' livre.pk %}" onsubmit="return confirm('Supprimer cet ouvrage ?');">
+            {% csrf_token %}
+            <button class="btn btn-outline-danger btn-sm" type="submit">Supprimer</button>
+          </form>
+        </div>
+      {% endif %}
+    </div>
+  </div>
+{% endblock %}

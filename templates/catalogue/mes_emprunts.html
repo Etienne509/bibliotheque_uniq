@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}Emprunts — bibliothèque uniQ{% endblock %}
+{% block content %}
+  <h1 class="h4 mb-3">{% if est_biblio %}Tous les emprunts{% else %}Mes emprunts{% endif %}</h1>
+  <table class="table table-bordered bg-white shadow-sm">
+    <thead>
+      <tr>
+        <th>Ouvrage</th>
+        {% if est_biblio %}<th>Emprunteur</th>{% endif %}
+        <th>Emprunté le</th>
+        <th>Retour prévu</th>
+        <th>Statut</th>
+        <th>Action</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for emp in emprunts %}
+        <tr>
+          <td><a href="{% url 'catalogue:detail_livre' emp.livre.pk %}">{{ emp.livre.titre }}</a></td>
+          {% if est_biblio %}<td>{{ emp.emprunteur.username }}</td>{% endif %}
+          <td>{{ emp.date_emprunt }}</td>
+          <td>
+            {{ emp.date_retour_prevue }}
+            {% if emp.statut == "EN_COURS" and today > emp.date_retour_prevue %}
+              <span class="badge bg-danger">En retard</span>
+            {% endif %}
+          </td>
+          <td>{{ emp.get_statut_display }}</td>
+          <td>
+            {% if emp.statut == "EN_COURS" %}
+              <form method="post" action="{% url 'catalogue:retourner' emp.pk %}">
+                {% csrf_token %}
+                <button class="btn btn-sm btn-success" type="submit">Retourner</button>
+              </form>
+            {% else %}
+              Retourné le {{ emp.date_retour_effective }}
+            {% endif %}
+          </td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="6" class="text-muted">Aucun emprunt enregistré.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+{% endblock %}

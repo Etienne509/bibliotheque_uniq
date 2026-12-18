@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+{% block title %}Catalogue — bibliothèque uniQ{% endblock %}
+{% block content %}
+  <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+    <div>
+      <h1 class="h3 fw-bold m-0">Catalogue des ouvrages</h1>
+      <p class="text-muted small m-0">Explorez, filtrez et empruntez en toute simplicité.</p>
+    </div>
+    {% if est_biblio %}
+      <a class="btn btn-uniq" href="{% url 'catalogue:livre_creer' %}">+ Ajouter un ouvrage</a>
+    {% endif %}
+  </div>
+
+  <form method="get" id="filterForm" class="card border-0 shadow-sm p-3 mb-4">
+    <div class="row g-2 align-items-center">
+      <div class="col-md-5">
+        <input type="text" name="q" value="{{ q }}" class="form-control" placeholder="Rechercher titre, auteur, ISBN...">
+      </div>
+      <div class="col-md-3">
+        <select name="categorie" class="form-select" onchange="this.form.submit()">
+          <option value="">Toutes les catégories</option>
+          {% for cat in categories %}
+            <option value="{{ cat.slug }}" {% if cat.slug == cat_slug %}selected{% endif %}>{{ cat.nom }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-4 d-flex flex-wrap align-items-center justify-content-between gap-2">
+        <div class="form-check">
+          <input class="form-check-input" type="checkbox" name="disponible" value="1" id="dispoCheck" {% if dispo_only %}checked{% endif %} onchange="this.form.submit()">
+          <label class="form-check-label" for="dispoCheck">Disponibles</label>
+        </div>
+        <div class="d-flex gap-2">
+          <button class="btn btn-dark btn-sm" type="submit">Rechercher</button>
+          {% if q or cat_slug or dispo_only %}
+            <a class="btn btn-outline-secondary btn-sm" href="{% url 'catalogue:liste_livres' %}">Réinitialiser</a>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </form>
+
+  <div class="row row-cols-1 row-cols-md-3 g-3">
+    {% for livre in page_obj %}
+      <div class="col">
+        <div class="card card-livre h-100 shadow-sm">
+          <div class="card-body d-flex flex-column">
+            <h2 class="h6 card-title fw-bold">{{ livre.titre }}</h2>
+            <p class="text-muted small mb-2">{{ livre.auteur.nom }} ({{ livre.annee_publication }})</p>
+            <p class="small mb-2">
+              {% for cat in livre.categories.all %}
+                <span class="badge badge-cat">{{ cat.nom }}</span>
+              {% endfor %}
+            </p>
+            <p class="small mt-auto mb-3">
+              Disponibles :
+              <strong class="{% if livre.exemplaires_disponibles > 0 %}text-success{% else %}text-danger{% endif %}">
+                {{ livre.exemplaires_disponibles }} / {{ livre.exemplaires_total }}
+              </strong>
+            </p>
+            <a class="btn btn-outline-uniq btn-sm fw-semibold" href="{% url 'catalogue:detail_livre' livre.pk %}">Détails / Emprunter</a>
+          </div>
+        </div>
+      </div>
+    {% empty %}
+      <div class="col-12">
+        <div class="alert alert-light border text-center py-4">
+          Aucun ouvrage ne correspond aux critères sélectionnés.
+        </div>
+      </div>
+    {% endfor %}
+  </div>
+
+  {% if page_obj.paginator.num_pages > 1 %}
+    <nav class="mt-4">
+      <ul class="pagination justify-content-center">
+        {% if page_obj.has_previous %}
+          <li class="page-item">
+            <a class="page-link text-dark" href="?page={{ page_obj.previous_page_number }}&q={{ q }}&categorie={{ cat_slug }}{% if dispo_only %}&disponible=1{% endif %}">Précédent</a>
+          </li>
+        {% endif %}
+        <li class="page-item disabled"><span class="page-link">Page {{ page_obj.number }} / {{ page_obj.paginator.num_pages }}</span></li>
+        {% if page_obj.has_next %}
+          <li class="page-item">
+            <a class="page-link text-dark" href="?page={{ page_obj.next_page_number }}&q={{ q }}&categorie={{ cat_slug }}{% if dispo_only %}&disponible=1{% endif %}">Suivant</a>
+          </li>
+        {% endif %}
+      </ul>
+    </nav>
+  {% endif %}
+{% endblock %}
